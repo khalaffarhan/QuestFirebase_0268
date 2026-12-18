@@ -1,4 +1,4 @@
-package com.example.pertemuan14.modeldata
+package com.example.myfirebase.modeldata
 
 data class Siswa(
     val id: Long = 0,

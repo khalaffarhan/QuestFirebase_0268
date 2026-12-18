@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Pertemuan14"
+rootProject.name = "myfirebase"
 include(":app")
  

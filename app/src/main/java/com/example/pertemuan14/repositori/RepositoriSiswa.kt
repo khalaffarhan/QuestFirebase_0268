@@ -11,7 +11,6 @@ interface RepositorySiswa {
     suspend fun editSatuSiswa(id: Long, siswa: Siswa)
     suspend fun hapusSatuSiswa(id: Long)
 }
-
 class FirebaseRepositorySiswa : RepositorySiswa {
     private val db = FirebaseFirestore.getInstance()
     private val collection = db.collection("siswa")
@@ -20,7 +19,7 @@ class FirebaseRepositorySiswa : RepositorySiswa {
         return try {
             collection.get().await().documents.map { doc ->
                 Siswa(
-                    id = doc.getLong("id") ?: 0,
+                    id = doc.getLong("id")?.toLong() ?: 0,
                     nama = doc.getString("nama") ?: "",
                     alamat = doc.getString("alamat") ?: "",
                     telpon = doc.getString("telpon") ?: ""
@@ -31,12 +30,24 @@ class FirebaseRepositorySiswa : RepositorySiswa {
         }
     }
 
+    override suspend fun postDataSiswa(siswa: Siswa) {
+        val docRef = if (siswa.id == 0L) collection.document() else collection.document()
+        (siswa.id.toString())
+        val data = hashMapOf(
+            "id" to (siswa.id.takeIf { it != 0L } ?: docRef.id.hashCode()),
+            "nama" to siswa.nama,
+            "alamat" to siswa.alamat,
+            "telpon" to siswa.telpon
+        )
+        docRef.set(data).await()
+    }
+
     override suspend fun getSatuSiswa(id: Long): Siswa? {
         return try {
             val query = collection.whereEqualTo("id", id).get().await()
             query.documents.firstOrNull()?.let { doc ->
                 Siswa(
-                    id = doc.getLong("id") ?: 0,
+                    id = doc.getLong("id")?.toLong() ?: 0,
                     nama = doc.getString("nama") ?: "",
                     alamat = doc.getString("alamat") ?: "",
                     telpon = doc.getString("telpon") ?: ""
@@ -65,17 +76,5 @@ class FirebaseRepositorySiswa : RepositorySiswa {
         val docQuery = collection.whereEqualTo("id", id).get().await()
         val docId = docQuery.documents.firstOrNull()?.id ?: return
         collection.document(docId).delete().await()
-    }
-
-    override suspend fun postDataSiswa(siswa: Siswa) {
-        val docRef =
-            if (siswa.id == 0L) collection.document() else collection.document(siswa.id.toString())
-        val data = hashMapOf(
-            "id" to (siswa.id.takeIf { it != 0L } ?: docRef.id.hashCode().toLong()),
-            "nama" to siswa.nama,
-            "alamat" to siswa.alamat,
-            "telpon" to siswa.telpon
-        )
-        docRef.set(data).await()
     }
 }
